@@ -19,6 +19,19 @@ const SHOW_PERF =
   (typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("perf"));
 
+// touch-first devices (phones/tablets): render at 1x — on small high-density screens
+// it looks nearly the same as 1.5x and shades ~55% fewer pixels.
+// Add ?dpr=1.5 (or any value) to the URL to compare.
+const IS_TOUCH =
+  typeof window !== "undefined" &&
+  window.matchMedia("(pointer: coarse)").matches;
+const DPR_OVERRIDE =
+  typeof window !== "undefined"
+    ? Number(new URLSearchParams(window.location.search).get("dpr")) || null
+    : null;
+const DPR: number | [number, number] =
+  DPR_OVERRIDE ?? (IS_TOUCH ? 1 : [1, 1.5]);
+
 // coarse low-memory signal; only true when the device actually reports < 3GB
 const LOW_MEMORY =
   typeof navigator !== "undefined" &&
@@ -112,7 +125,7 @@ function App() {
   return (
     <>
       <Canvas
-        dpr={[1, 1.5]} // cap pixel density — don't render at full retina on mobile>
+        dpr={DPR}
         gl={{
           powerPreference: "high-performance",
           failIfMajorPerformanceCaveat: false,
