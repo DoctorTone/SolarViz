@@ -11,7 +11,13 @@ import LoadingScreen from "./UI/LoadingScreen";
 import useSolar from "./state/store";
 import type * as THREE from "three";
 import LoaderTracker from "./UI/LoaderTracker";
-// import { Perf } from "r3f-perf";
+import PerfStats from "./components/PerfStats";
+
+// perf overlay: always on in dev; add ?perf to the URL to see it in a production build
+const SHOW_PERF =
+  import.meta.env.DEV ||
+  (typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("perf"));
 
 // coarse low-memory signal; only true when the device actually reports < 3GB
 const LOW_MEMORY =
@@ -118,7 +124,7 @@ function App() {
         <Lights />
         <DaySky />
         <Scene />
-        {/* <Perf /> */}
+        {SHOW_PERF && <PerfStats />}
       </Canvas>
       <UI />
       <LoaderTracker />
