@@ -64,7 +64,7 @@ const Panels = ({ parcel }: { parcel: number[][] }) => {
   if (!count) return null;
 
   return (
-    <instancedMesh ref={onRef} args={[undefined, undefined, count]}>
+    <instancedMesh name="panels" ref={onRef} args={[undefined, undefined, count]}>
       <boxGeometry args={[29.98, 0.1, 9.4]} /> {/* panel: 3.5m wide, 2m deep */}
       <meshStandardMaterial color="#1a2b4a" metalness={0.3} roughness={0.4} />
     </instancedMesh>

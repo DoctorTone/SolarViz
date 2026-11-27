@@ -99,11 +99,13 @@ const Trees = ({ trees, season }: TreesProps) => {
         ref={trunkRef}
         args={[trunkGeo, trunkMat, count]}
         key={`t${count}`}
+        name="trees:trunks"
       />
       <instancedMesh
         ref={leafRef}
         args={[leafGeo, leafMat, count]}
         key={`l${count}`}
+        name="trees:leaves"
       />
     </group>
   );

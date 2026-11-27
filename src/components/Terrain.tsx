@@ -127,7 +127,7 @@ const Terrain = () => {
 
   if (!geometry || !material) return null;
 
-  return <mesh geometry={geometry} material={material} receiveShadow />;
+  return <mesh name="terrain" geometry={geometry} material={material} receiveShadow />;
 };
 
 export default Terrain;

@@ -126,11 +126,13 @@ const HedgeRow = ({ hedge }: { hedge: Hedgerow }) => {
         ref={coreRef}
         args={[coreGeo, coreMat, count]}
         key={`core-${count}`}
+        name="hedges:core"
       />
       <instancedMesh
         ref={meshRef}
         args={[hedgeGeo, hedgeMat, count]}
         key={`leaf-${count}`}
+        name="hedges:leaves"
       />
     </>
   );

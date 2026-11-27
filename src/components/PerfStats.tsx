@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { addAfterEffect, useThree } from "@react-three/fiber";
 import Stats from "stats-gl";
-import type { WebGLRenderer } from "three";
+import type { InstancedMesh, Mesh, Object3D, WebGLRenderer } from "three";
 
 // Performance overlay: stats-gl (FPS / CPU / GPU ms) plus the renderer
 // counters r3f-perf used to show (draw calls, triangles, memory).
@@ -22,8 +22,40 @@ function getStats(gl: WebGLRenderer) {
   return stats;
 }
 
+// Triangles per labelled object group (mesh `name` like "hedges:leaves"), for all
+// visible meshes in the scene. This is what's submitted before frustum culling, so
+// it can exceed the per-frame `triangles` figure when things are off screen.
+function triangleBreakdown(scene: Object3D) {
+  const totals = new Map<string, { tris: number; instances: number }>();
+  scene.traverseVisible((obj) => {
+    const mesh = obj as Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const geo = mesh.geometry;
+    const verts = geo.index ? geo.index.count : (geo.attributes.position?.count ?? 0);
+    const perInstance = Math.floor(Math.min(verts, geo.drawRange.count) / 3);
+    const instances = (mesh as InstancedMesh).isInstancedMesh
+      ? (mesh as InstancedMesh).count
+      : 1;
+    const key = mesh.name || "other";
+    const t = totals.get(key) ?? { tris: 0, instances: 0 };
+    t.tris += perInstance * instances;
+    t.instances += instances;
+    totals.set(key, t);
+  });
+  const all = [...totals.values()].reduce((s, t) => s + t.tris, 0) || 1;
+  return [...totals.entries()]
+    .sort((a, b) => b[1].tris - a[1].tris)
+    .map(([k, t]) => {
+      const m = (t.tris / 1e6).toFixed(2).padStart(5);
+      const pct = Math.round((100 * t.tris) / all).toString().padStart(3);
+      return `${k.padEnd(14)} ${m}M ${pct}%  ×${t.instances}`;
+    })
+    .join("\n");
+}
+
 const PerfStats = () => {
   const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
 
   useEffect(() => {
     const stats = getStats(gl);
@@ -54,25 +86,33 @@ const PerfStats = () => {
     document.body.appendChild(host);
 
     let last = 0;
+    let lastBreakdown = -Infinity;
+    let breakdown = "";
     // after-effects run once the frame has rendered, so info.render holds this frame's totals
     const unsub = addAfterEffect((t) => {
       stats.update();
       if (t - last < 250) return; // 4 updates/sec is plenty for the counters
       last = t;
+      if (t - lastBreakdown > 1000) {
+        // scene walk is cheap but there's no need to do it more than once a second
+        lastBreakdown = t;
+        breakdown = triangleBreakdown(scene);
+      }
       const { render, memory, programs } = gl.info;
       info.textContent =
         `calls      ${render.calls}\n` +
         `triangles  ${render.triangles.toLocaleString()}\n` +
         `geometries ${memory.geometries}\n` +
         `textures   ${memory.textures}\n` +
-        `programs   ${programs?.length ?? 0}`;
+        `programs   ${programs?.length ?? 0}\n` +
+        `\nin scene (before culling)\n${breakdown}`;
     });
 
     return () => {
       unsub();
       host.remove();
     };
-  }, [gl]);
+  }, [gl, scene]);
 
   return null;
 };
