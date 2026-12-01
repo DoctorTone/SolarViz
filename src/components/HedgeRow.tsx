@@ -12,7 +12,7 @@ const SEGMENT_LENGTH = 5.25; // metres each hedge piece covers along the line â€
 
 // LOD: segments within LOD_DISTANCE of the camera use the full leaf mesh plus the
 // woody core; beyond it, the decimated leaf mesh only (~1/5 the triangles).
-const LOD_DISTANCE = 200; // metres
+const LOD_DISTANCE = 100; // metres
 const LOD_DISTANCE_SQ = LOD_DISTANCE * LOD_DISTANCE;
 // re-partition near/far only once the camera has moved this far
 const LOD_UPDATE_MOVE_SQ = 5 * 5;
@@ -192,7 +192,9 @@ const HedgeRow = ({ hedge }: { hedge: Hedgerow }) => {
 
   useFrame(({ camera }) => {
     if (!count) return;
-    if (camera.position.distanceToSquared(lastCamPos.current) < LOD_UPDATE_MOVE_SQ)
+    if (
+      camera.position.distanceToSquared(lastCamPos.current) < LOD_UPDATE_MOVE_SQ
+    )
       return;
     updateLod(camera.position);
   });
